@@ -1,0 +1,7 @@
+name = "fernandayoneda"
+compatibility_date = "2026-12-09"
+pages_build_output_dir = "./dist"
+
+[[kv_namespaces]]
+binding = "PROFILE_KV"
+id = "19790042b1944d9fb0a1f8a5e68cea24"

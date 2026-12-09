@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "editorial_links_draft_v4";
+  const STORAGE_KEY = "editorial_links_draft_v5";
+  const PIN_SESSION_KEY = "editorial_links_edit_pin";
   const THEME_COLORS = {
     "sage-linen": "#F7F3EC",
     "oat-terracotta": "#F8F2EA",
@@ -11,16 +12,21 @@
 
   const icons = window.ICONS || {};
   const iconOptions = window.ICON_OPTIONS || [];
-  const baseConfig = deepClone(window.PROFILE_CONFIG || {});
+  let baseConfig = deepClone(window.PROFILE_CONFIG || {});
+  const hasLiveBackend = Boolean(window.__LIVE_BACKEND__);
 
   const params = new URLSearchParams(window.location.search);
   const isLocalPreview =
     window.location.protocol === "file:" ||
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1";
-  const wantsEditMode = params.has("edit") || window.location.hash === "#edit";
+  const wantsEditMode =
+    params.has("edit") ||
+    window.location.hash === "#edit" ||
+    /\/edit\/?$/i.test(window.location.pathname);
 
   let state = loadInitialState();
+  let isDirty = false;
   let toastTimer = null;
   let copyEmailTimer = null;
 
@@ -84,7 +90,14 @@
     themeGrid: document.getElementById("themeGrid"),
     downloadConfigBtn: document.getElementById("downloadConfigBtn"),
     copyConfigBtn: document.getElementById("copyConfigBtn"),
-    resetDraftBtn: document.getElementById("resetDraftBtn")
+    resetDraftBtn: document.getElementById("resetDraftBtn"),
+    editorFooter: document.getElementById("editorFooter"),
+    publishStatus: document.getElementById("publishStatus"),
+    previewPageBtn: document.getElementById("previewPageBtn"),
+    inputEditPin: document.getElementById("inputEditPin"),
+    publishLiveBtn: document.getElementById("publishLiveBtn"),
+    publishLiveLabel: document.getElementById("publishLiveLabel"),
+    publishError: document.getElementById("publishError")
   };
 
   function deepClone(obj) {
@@ -467,9 +480,39 @@
     renderEditorLinks();
   }
 
+  function updatePublishStatusUI(customText) {
+    if (!el.publishStatus) return;
+    if (customText) {
+      el.publishStatus.textContent = customText;
+      el.publishStatus.classList.remove("is-dirty");
+      return;
+    }
+    if (isDirty) {
+      el.publishStatus.textContent = "Unsaved changes — tap Publish live";
+      el.publishStatus.classList.add("is-dirty");
+    } else {
+      el.publishStatus.textContent = "All changes live";
+      el.publishStatus.classList.remove("is-dirty");
+    }
+  }
+
+  function showPublishError(msg) {
+    if (!el.publishError) return;
+    if (!msg) {
+      el.publishError.textContent = "";
+      el.publishError.classList.add("is-hidden");
+    } else {
+      el.publishError.textContent = msg;
+      el.publishError.classList.remove("is-hidden");
+    }
+  }
+
   function commitUpdate(shouldRebuildLists) {
+    isDirty = true;
     persistDraft();
     renderPage();
+    updatePublishStatusUI();
+    showPublishError("");
     if (shouldRebuildLists === "socials") renderEditorSocials();
     if (shouldRebuildLists === "links") renderEditorLinks();
   }
@@ -916,14 +959,98 @@
       // ignore
     }
     state = deepClone(baseConfig);
+    isDirty = false;
     renderPage();
     syncEditorFields();
-    showToast("Reset to saved config.js");
+    updatePublishStatusUI();
+    showPublishError("");
+    showToast("Discarded unsaved changes");
   });
+
+  // Live Publish via Cloudflare Pages Function (/api/save)
+  if (hasLiveBackend && el.editorFooter) {
+    el.editorFooter.classList.remove("is-hidden");
+    try {
+      const savedPin = sessionStorage.getItem(PIN_SESSION_KEY);
+      if (savedPin) el.inputEditPin.value = savedPin;
+    } catch (_) {
+      // ignore
+    }
+
+    el.previewPageBtn.addEventListener("click", closeEditor);
+
+    el.inputEditPin.addEventListener("input", () => {
+      showPublishError("");
+    });
+
+    el.inputEditPin.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        el.publishLiveBtn.click();
+      }
+    });
+
+    el.publishLiveBtn.addEventListener("click", async () => {
+      const pin = (el.inputEditPin.value || "").trim();
+      if (!pin) {
+        showPublishError("Enter your edit passcode first.");
+        el.inputEditPin.focus();
+        return;
+      }
+
+      showPublishError("");
+      el.publishLiveBtn.disabled = true;
+      el.publishLiveLabel.textContent = "Publishing...";
+      updatePublishStatusUI("Saving to Cloudflare...");
+
+      try {
+        const res = await fetch("/api/save", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-edit-pin": pin
+          },
+          body: JSON.stringify({ config: state })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          if (res.status === 401) {
+            try {
+              sessionStorage.removeItem(PIN_SESSION_KEY);
+            } catch (_) {}
+            el.inputEditPin.focus();
+            el.inputEditPin.select();
+          }
+          showPublishError(data.error || "Could not publish changes.");
+          updatePublishStatusUI();
+          return;
+        }
+
+        try {
+          sessionStorage.setItem(PIN_SESSION_KEY, pin);
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (_) {}
+
+        baseConfig = deepClone(state);
+        isDirty = false;
+        updatePublishStatusUI("Published live ✓");
+        showToast("Published live! Everyone can see your changes.");
+      } catch (_) {
+        showPublishError("Network error — check your connection and try again.");
+        updatePublishStatusUI();
+      } finally {
+        el.publishLiveBtn.disabled = false;
+        el.publishLiveLabel.textContent = "Publish live";
+      }
+    });
+  }
 
   // Boot
   hydrateStaticIcons();
   renderPage();
+  isDirty = JSON.stringify(state) !== JSON.stringify(baseConfig);
+  updatePublishStatusUI();
 
   if (wantsEditMode) {
     openEditor();

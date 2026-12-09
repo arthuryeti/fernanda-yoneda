@@ -407,14 +407,13 @@
           </div>
 
           <div class="export-card">
-            <h3 class="export-title">Publish your changes</h3>
+            <h3 class="export-title">Backup &amp; export</h3>
             <p class="export-desc">
-              Your edits are saved in this browser for live previewing. When you're happy with the
-              page, download <code>config.js</code>, replace the file in your site folder, and
-              upload to Netlify, Vercel, or GitHub Pages.
+              Use <strong>Publish live</strong> below to update the live site immediately. You can
+              also download a backup copy of <code>config.js</code> anytime.
             </p>
             <div class="export-actions">
-              <button id="downloadConfigBtn" class="btn-primary btn-full" type="button">
+              <button id="downloadConfigBtn" class="btn-secondary btn-full" type="button">
                 <span class="btn-icon" data-icon="download"></span>
                 <span>Download config.js</span>
               </button>
@@ -427,15 +426,38 @@
 
           <div class="reset-row">
             <button id="resetDraftBtn" class="text-danger-btn" type="button">
-              Reset local draft to saved config.js
+              Discard unsaved changes
             </button>
           </div>
         </div>
+      </div>
+
+      <div id="editorFooter" class="editor-footer is-hidden">
+        <div class="editor-footer-status-row">
+          <span id="publishStatus" class="publish-status">All changes live</span>
+          <button id="previewPageBtn" class="preview-link-btn" type="button">Preview page</button>
+        </div>
+        <div class="editor-publish-row">
+          <input
+            id="inputEditPin"
+            class="text-input pin-input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Edit passcode"
+            aria-label="Edit passcode"
+          />
+          <button id="publishLiveBtn" class="btn-primary publish-btn" type="button">
+            <span class="btn-icon" data-icon="check"></span>
+            <span id="publishLiveLabel">Publish live</span>
+          </button>
+        </div>
+        <p id="publishError" class="publish-error is-hidden" role="alert"></p>
       </div>
     </aside>
 
     <script src="./icons.js"></script>
     <script src="./config.js"></script>
+    <script src="/live-config"></script>
     <script src="./app.js"></script>
   </body>
 </html>
