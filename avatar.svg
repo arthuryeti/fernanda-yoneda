@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Editorial botanical avatar placeholder">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#F6F1E7" />
+      <stop offset="55%" stop-color="#E7EAE1" />
+      <stop offset="100%" stop-color="#CBD4C5" />
+    </radialGradient>
+    <radialGradient id="glow" cx="72%" cy="74%" r="55%">
+      <stop offset="0%" stop-color="#EBD9C8" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#EBD9C8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)" />
+  <rect width="320" height="320" fill="url(#glow)" />
+  <g fill="none" stroke="#4D5B4F" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
+    <path d="M126 268 C142 212, 162 152, 200 72" stroke-width="2.2" />
+    <path d="M158 182 C130 174, 110 156, 102 130 C128 134, 150 152, 158 182 Z" fill="#8B9B8A" fill-opacity="0.28" stroke-width="1.8" />
+    <path d="M174 142 C202 138, 224 122, 236 98 C208 100, 186 116, 174 142 Z" fill="#8B9B8A" fill-opacity="0.22" stroke-width="1.8" />
+    <path d="M144 222 C172 222, 198 208, 214 186 C184 186, 160 198, 144 222 Z" fill="#8B9B8A" fill-opacity="0.24" stroke-width="1.8" />
+    <path d="M188 100 C172 86, 164 68, 166 48 C184 58, 194 76, 188 100 Z" fill="#8B9B8A" fill-opacity="0.2" stroke-width="1.8" />
+  </g>
+  <circle cx="160" cy="160" r="144" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5" />
+</svg>
